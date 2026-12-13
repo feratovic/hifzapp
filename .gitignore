@@ -1,0 +1,11 @@
+# Xcode
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+build/
+*.xcuserstate
+.DS_Store
+
+# XcodeGen generates this from project.yml
+HifzVrt/Info.plist
