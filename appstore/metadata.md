@@ -1,36 +1,77 @@
-# App Store tekstovi – Hifz vrt
+# Hifz vrt – sve za App Store Connect
 
-Kopiraj polja u App Store Connect → aplikacija → verzija 1.0.
-Bosanski nije ponuđen kao jezik App Store-a, pa bosanski tekst ide pod **Croatian (hr)**, a engleski pod **English (U.S.)**.
+Sve što treba upisati u App Store Connect za verziju 1.0, na jednom mjestu.
 
-Ograničenja: naziv i podnaslov do 30 znakova, promotivni tekst do 170, opis do 4000, ključne riječi do 100 (odvojene zarezom, bez razmaka).
+> **Jezik:** bosanski nije ponuđen kao jezik App Store-a. Dodaj **Croatian** i u njega stavi bosanski tekst. Engleski ide pod **English (U.S.)**.
+>
+> **Ograničenja:** naziv i podnaslov do 30 znakova, promotivni tekst do 170, opis do 4000, ključne riječi do 100 (odvojene zarezom, bez razmaka).
 
 ---
 
-## Croatian (hr)
+## 1. Osnovni podaci aplikacije (App Information)
 
-**Naziv** (24/30)
+| Polje | Vrijednost |
+|---|---|
+| **Bundle ID** | `com.hifzvrt.app` (ili onaj koji je postavljen u Xcode-u) |
+| **SKU** (interni, niko ga ne vidi) | `hifzvrt001` |
+| **Primary Language** | Croatian |
+| **Primary Category** | Education |
+| **Secondary Category** | Lifestyle |
+| **Content Rights** | ne koristi sadržaj trećih strana |
+| **Age Rating** | 4+ (u upitniku sve „None“ / „No“) |
+| **Copyright** | `2026 Elmaz Feratovic` (ili naziv firme) |
+| **Version** | `1.0` |
+
+## 2. Cijena i dostupnost (Pricing and Availability)
+
+| Polje | Vrijednost |
+|---|---|
+| **Price** | Free (0) |
+| **Availability** | sve zemlje (ili izaberi samo neke) |
+
+## 3. Privatnost (App Privacy)
+
+| Polje | Vrijednost |
+|---|---|
+| **Privacy Policy URL** | `https://feratovic.github.io/hifzapp/privacy.html` |
+| **Data collection** | **Data Not Collected** („No, we do not collect data from this app“) |
+
+## 4. Linkovi i kontakt
+
+| Polje | Vrijednost |
+|---|---|
+| **Support URL** | `https://feratovic.github.io/hifzapp/` |
+| **Marketing URL** (nije obavezno) | `https://feratovic.github.io/hifzapp/` |
+| **Kontakt e-mail** | `veky.ef@gmail.com` |
+
+> Linkovi rade tek kad se uključi GitHub Pages: na GitHubu **Settings → Pages → Deploy from a branch → `master` → `/docs`**. Repo mora biti javan. Prije slanja na pregled otvori oba linka u browseru i provjeri da se stranice učitavaju.
+
+---
+
+## 5. Croatian (bosanski tekst)
+
+**Name** (24/30)
 ```
 Hifz vrt: obnova Kur'ana
 ```
 Ako je naziv zauzet: `Hifz vrt – ponavljanje hifza` ili `Hifz vrt`.
 
-**Podnaslov** (24/30)
+**Subtitle** (24/30)
 ```
 Obnova hifza, dan po dan
 ```
 
-**Promotivni tekst** (može se mijenjati bez novog pregleda)
+**Promotional Text** (može se mijenjati bez novog pregleda)
 ```
 Tvoj hifz kao vrt koji cvjeta. Svaki dan dobiješ plan obnove napravljen samo za tebe, a slabije sure se same vraćaju češće.
 ```
 
-**Ključne riječi** (93/100)
+**Keywords** (93/100)
 ```
 kuran,kur'an,quran,sure,džuz,dzuz,hafiz,hafiza,ajet,murađa,ponavljanje,učenje,islam,mushaf
 ```
 
-**Opis**
+**Description**
 ```
 Hifz se čuva obnovom. Hifz vrt ti svaki dan kaže šta da ponoviš, tako da ništa od naučenog ne izblijedi.
 
@@ -63,7 +104,7 @@ Bez računa, bez reklama, bez praćenja. Sve ostaje samo na tvom telefonu. Rezer
 
 ---
 
-## English (U.S.)
+## 6. English (U.S.)
 
 **Name** (27/30)
 ```
@@ -76,7 +117,7 @@ If taken: `Hifz vrt – Quran Revision` or `Hifz vrt`.
 Keep your hifz fresh, daily
 ```
 
-**Promotional text**
+**Promotional Text**
 ```
 Your hifz as a garden in bloom. Get a daily revision plan made just for you, and weaker surahs come back more often on their own.
 ```
@@ -121,15 +162,45 @@ No account, no ads, no tracking. Everything stays on your phone. You can save a 
 
 ---
 
-## Ostala polja
+## 7. App Review Information (za Apple-ove testere)
 
 | Polje | Vrijednost |
 |---|---|
-| Primary category | Education |
-| Secondary category | Lifestyle |
-| Age rating | 4+ (u upitniku sve „None“) |
-| Price | Free |
-| Privacy Policy URL | `https://feratovic.github.io/hifzapp/privacy.html` (nakon što se uključi GitHub Pages) |
-| Support URL | `https://feratovic.github.io/hifzapp/` |
-| App Privacy | **Data Not Collected** |
-| Copyright | `2026 <tvoje ime ili firma>` |
+| **Sign-in required** | No |
+| **Contact – First / Last name** | *(upiši)* |
+| **Contact – Phone** | *(upiši, s pozivnim brojem, npr. +387…)* |
+| **Contact – Email** | `veky.ef@gmail.com` |
+
+**Notes**
+```
+The app is in Bosnian and works fully offline. No account or login is needed.
+To see the main features: on first launch, enter any name and choose a flower. Then open the "Vrt" (Garden) tab, tap juz 30 and mark a few surahs as "Znam" (I know). Then go back to "Danas" (Today): a revision plan appears, and each surah can be rated. Notifications are local reminders only.
+```
+
+---
+
+## 8. Screenshotovi
+
+| Uređaj | Veličina | Broj |
+|---|---|---|
+| iPhone 6.9" (obavezno) | **1320 × 2868** px (portrait) | 3–10 |
+
+Prijedlog redoslijeda:
+1. **Danas:** cvijet i pejzaž, s današnjim planom
+2. **Vrt:** 30 džuzova kao cvjetovi
+3. **Džuz otvoren:** sure sa Ne / Učim / Znam
+4. **Podsjetnik:** narednih 7 dana i kalendar istrajnosti
+5. **Više:** izbor cvijeta i podešavanja
+
+---
+
+## 9. Kontrolna lista prije slanja
+
+- [ ] GitHub Pages uključen i oba linka rade
+- [ ] Ikona 1024×1024 dodana
+- [ ] Build uploadovan i testiran na TestFlightu
+- [ ] Screenshotovi dodani
+- [ ] Contact Information (ime, telefon) popunjeno
+- [ ] EU trader status izjavljen (za besplatnu, nekomercijalnu aplikaciju obično „nisam trader“)
+- [ ] Export compliance: aplikacija ne koristi enkripciju („No“)
+- [ ] Klik na **Add for Review → Submit**
