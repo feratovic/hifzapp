@@ -12,7 +12,7 @@ Sve što treba upisati u App Store Connect za verziju 1.0, na jednom mjestu.
 
 | Polje | Vrijednost |
 |---|---|
-| **Bundle ID** | `com.hifzvrt.app` (ili onaj koji je postavljen u Xcode-u) |
+| **Bundle ID** | `me.ikraweb.hifzvrt` |
 | **SKU** (interni, niko ga ne vidi) | `hifzvrt001` |
 | **Primary Language** | Croatian |
 | **Primary Category** | Education |
@@ -167,8 +167,8 @@ No account, no ads, no tracking. Everything stays on your phone. You can save a 
 | Polje | Vrijednost |
 |---|---|
 | **Sign-in required** | No |
-| **Contact – First / Last name** | *(upiši)* |
-| **Contact – Phone** | *(upiši, s pozivnim brojem, npr. +387…)* |
+| **Contact – First / Last name** | Elmaz / Feratovic |
+| **Contact – Phone** | `+38269913549` |
 | **Contact – Email** | `veky.ef@gmail.com` |
 
 **Notes**
@@ -183,7 +183,9 @@ To see the main features: on first launch, enter any name and choose a flower. T
 
 | Uređaj | Veličina | Broj |
 |---|---|---|
-| iPhone 6.9" (obavezno) | **1320 × 2868** px (portrait) | 3–10 |
+| iPhone 6.9" (obavezno) | **1320 × 2868** ili **1290 × 2796** px (portrait) | 3–10 |
+
+Gotovi screenshotovi (1290 × 2796): folder `screenshots/` (`1.jpeg` – `5.jpeg`).
 
 Prijedlog redoslijeda:
 1. **Danas:** cvijet i pejzaž, s današnjim planom
@@ -197,10 +199,11 @@ Prijedlog redoslijeda:
 ## 9. Kontrolna lista prije slanja
 
 - [ ] GitHub Pages uključen i oba linka rade
-- [ ] Ikona 1024×1024 dodana
+- [x] Ikona 1024×1024 dodana
 - [ ] Build uploadovan i testiran na TestFlightu
-- [ ] Screenshotovi dodani
-- [ ] Contact Information (ime, telefon) popunjeno
-- [ ] EU trader status izjavljen (za besplatnu, nekomercijalnu aplikaciju obično „nisam trader“)
-- [ ] Export compliance: aplikacija ne koristi enkripciju („No“)
+- [x] Screenshotovi pripremljeni (`screenshots/`), još ih uploadovati
+- [x] Contact Information (ime, telefon) popunjeno
+- [ ] EU trader status: **nije trader** (besplatna, offline aplikacija, podaci samo lokalno, ništa se ne prodaje)
+- [x] Export compliance: `ITSAppUsesNonExemptEncryption = NO` u Info.plist (pitanje se više ne postavlja)
+- [x] Privacy manifest (`PrivacyInfo.xcprivacy`) dodan
 - [ ] Klik na **Add for Review → Submit**

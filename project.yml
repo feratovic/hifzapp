@@ -29,6 +29,7 @@ targets:
       properties:
         CFBundleDisplayName: Hifz vrt
         CFBundleDevelopmentRegion: bs
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
