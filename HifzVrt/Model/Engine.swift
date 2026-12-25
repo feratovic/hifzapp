@@ -6,9 +6,17 @@ import Foundation
 /// - Weaker ones return sooner (0.55 or 0.3 of a cycle).
 /// - Freshly learned surahs come back every 1–3 days for their first month.
 /// - Surahs larger than the daily budget are split into parts.
+/// - `order` decides whether a day walks one juz in mushaf order or takes
+///   one surah from each known juz in turn.
 struct Engine {
     var unit: BudgetUnit
     var budget: Double
+    var order: RevisionOrder = .sequential
+
+    /// The juz a surah starts in (1…30).
+    static let juzOf: [Int] = (1...114).map { n in
+        (1...30).first { Quran.juzSurahs[$0 - 1].contains(n) } ?? 30
+    }
 
     // MARK: size of things
 
@@ -79,7 +87,31 @@ struct Engine {
 
     // MARK: plan for one day
 
-    func plan(_ su: [SurahState], _ date: String) -> [PlanItem] {
+    /// Interleaves surahs one juz at a time ("naizmjenično"), keeping the
+    /// relative order inside each juz. Applied within one due-day group so
+    /// overdue material still comes first.
+    static func interleaveByJuz(_ list: [Int]) -> [Int] {
+        var buckets: [Int: [Int]] = [:]
+        var juzOrder: [Int] = []
+        for n in list {
+            let j = juzOf[n - 1]
+            if buckets[j] == nil { juzOrder.append(j) }
+            buckets[j, default: []].append(n)
+        }
+        var out: [Int] = []
+        var round = 0
+        while out.count < list.count {
+            for j in juzOrder {
+                if let b = buckets[j], round < b.count { out.append(b[round]) }
+            }
+            round += 1
+        }
+        return out
+    }
+
+    /// - Parameter reserved: budget already taken by the user's own tasks
+    ///   (and by items finished earlier today), in the current unit.
+    func plan(_ su: [SurahState], _ date: String, reserved: Double = 0) -> [PlanItem] {
         let cycle = cycleDays(su)
         var due: [Int: Int] = [:]
         let mem = Engine.memorized(su)
@@ -91,24 +123,48 @@ struct Engine {
             if wa != wb { return wa < wb }
             return a < b
         }
+        var ordered = sorted
+        if order == .mixed {
+            // Overdue and weak surahs keep their urgency order; the rest is
+            // interleaved across juz inside each due-day group.
+            var out: [Int] = []
+            var group: [Int] = []
+            var groupDue: Int? = nil
+            func flush() {
+                out += groupDue.map { $0 < 0 } == true ? group : Engine.interleaveByJuz(group)
+                group = []
+            }
+            for n in sorted {
+                let d = max(-1, due[n] ?? 0)          // all overdue surahs form one group
+                let weak = su[n - 1].rating == .slabo
+                if weak { flush(); groupDue = nil; out.append(n); continue }
+                if d != groupDue { flush(); groupDue = d }
+                group.append(n)
+            }
+            flush()
+            ordered = out
+        }
+
         var items: [PlanItem] = []
-        var used = 0.0
         let B = max(1, budget)
+        var used = min(max(0, reserved), B)
         let canSplit = unit != .surahs
-        for n in sorted {
-            if used >= B * 0.85 { break }
+        for n in ordered {
+            let first = items.isEmpty
             let d = due[n] ?? 0
-            if d > 0 && used > 0 && d > 2 { break }          // only pull ahead what is due soon
+            // A day full of the user's own tasks still gets at least one overdue/due surah.
+            if used >= B * 0.85 && (!first || d > 0) { break }
+            if d > 0 && !(first && used == 0) && d > 2 { break }          // only pull ahead what is due soon
             let p = cost(su, n)
             if canSplit && p > B * 1.15 {
                 let parts = Int(ceil(p / B))
                 let part = min(max(1, su[n - 1].partNext), parts)
                 let pp = p / Double(parts)
-                if used > 0 && used + pp > B * 1.15 { continue }
+                if !first && used + pp > B * 1.15 { continue }
                 items.append(PlanItem(s: n, part: part, parts: parts))
                 used += pp
             } else {
-                if used > 0 && used + p > B * 1.15 { continue }
+                if !first && used + p > B * 1.15 { continue }
                 items.append(PlanItem(s: n))
                 used += p
             }

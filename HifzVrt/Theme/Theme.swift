@@ -45,8 +45,10 @@ enum FlowerType: String, Codable, CaseIterable, Identifiable {
 }
 
 struct FlowerInfo {
-    let name: String
+    let bsName: String
+    let enName: String
     let emoji: String
+    var name: String { tr(bsName, enName) }
     let A: String, B: String, C: String, S: String
     let light: [String: String]
     let dark: [String: String]
@@ -57,19 +59,19 @@ struct FlowerInfo {
     var s: Color { Color(hex: S) }
 
     static let all: [FlowerType: FlowerInfo] = [
-        .sakura: FlowerInfo(name: "Trešnjin cvijet", emoji: "🌸", A: "#F0A4B7", B: "#F8CAD5", C: "#F2C46D", S: "#EB8FA6",
+        .sakura: FlowerInfo(bsName: "Trešnjin cvijet", enName: "Cherry blossom", emoji: "🌸", A: "#F0A4B7", B: "#F8CAD5", C: "#F2C46D", S: "#EB8FA6",
             light: ["bg": "#FFF7F8", "bg2": "#FDECEF", "ink": "#55394A", "muted": "#A08595", "line": "#F4DDE3", "rose": "#EBA3B5", "roseDeep": "#C96E88", "roseSoft": "#FDE6EB"],
             dark: ["rose": "#F0A4B7", "roseDeep": "#F7BFCD", "roseSoft": "#563C4E"]),
-        .ruza: FlowerInfo(name: "Ruža", emoji: "🌹", A: "#D9475F", B: "#F08A9C", C: "#8E2236", S: "#B8344C",
+        .ruza: FlowerInfo(bsName: "Ruža", enName: "Rose", emoji: "🌹", A: "#D9475F", B: "#F08A9C", C: "#8E2236", S: "#B8344C",
             light: ["bg": "#FFF6F6", "bg2": "#FBE6E8", "ink": "#4A2A31", "muted": "#9C7A80", "line": "#F2D6DA", "rose": "#D25A6E", "roseDeep": "#A8344B", "roseSoft": "#FBE1E5"],
             dark: ["rose": "#E57C8E", "roseDeep": "#F2A3B0", "roseSoft": "#4D2A33"]),
-        .lala: FlowerInfo(name: "Lala", emoji: "🌷", A: "#F2735A", B: "#FBB08F", C: "#F5C24A", S: "#D85A42",
+        .lala: FlowerInfo(bsName: "Lala", enName: "Tulip", emoji: "🌷", A: "#F2735A", B: "#FBB08F", C: "#F5C24A", S: "#D85A42",
             light: ["bg": "#FFF8F3", "bg2": "#FDECE2", "ink": "#4D3128", "muted": "#A0806F", "line": "#F4DCCD", "rose": "#EE8263", "roseDeep": "#C4553A", "roseSoft": "#FDE6DB"],
             dark: ["rose": "#F29A80", "roseDeep": "#F8BBA6", "roseSoft": "#4D3128"]),
-        .lavanda: FlowerInfo(name: "Lavanda", emoji: "🪻", A: "#9478CC", B: "#C4B2EA", C: "#F2D57A", S: "#7A5FB5",
+        .lavanda: FlowerInfo(bsName: "Lavanda", enName: "Lavender", emoji: "🪻", A: "#9478CC", B: "#C4B2EA", C: "#F2D57A", S: "#7A5FB5",
             light: ["bg": "#FAF7FD", "bg2": "#F0EAF8", "ink": "#3E3352", "muted": "#8F84A3", "line": "#E5DCF1", "rose": "#9D86D1", "roseDeep": "#6E57A8", "roseSoft": "#EDE6FA"],
             dark: ["rose": "#B6A2E3", "roseDeep": "#CDBDF0", "roseSoft": "#3A3150"]),
-        .suncokret: FlowerInfo(name: "Suncokret", emoji: "🌻", A: "#F4C02E", B: "#E8A317", C: "#6B4423", S: "#D99A12",
+        .suncokret: FlowerInfo(bsName: "Suncokret", enName: "Sunflower", emoji: "🌻", A: "#F4C02E", B: "#E8A317", C: "#6B4423", S: "#D99A12",
             light: ["bg": "#FFFBF0", "bg2": "#FBF1D6", "ink": "#4A3A1E", "muted": "#9E8C66", "line": "#F1E3BD", "rose": "#E3A82B", "roseDeep": "#A8741A", "roseSoft": "#FCF0CF"],
             dark: ["rose": "#EBC060", "roseDeep": "#F2D38A", "roseSoft": "#4A3D22"])
     ]

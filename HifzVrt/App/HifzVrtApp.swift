@@ -39,20 +39,22 @@ struct RootView: View {
         ZStack {
             TabView(selection: $tab) {
                 TodayView()
-                    .tabItem { Label("Danas", systemImage: "sun.max.fill") }
+                    .tabItem { Label(tr("Danas", "Today"), systemImage: "sun.max.fill") }
                     .tag(AppTab.danas)
                     .badge(store.leftCount)
                 GardenView()
-                    .tabItem { Label("Vrt", systemImage: "camera.macro") }
+                    .tabItem { Label(tr("Vrt", "Garden"), systemImage: "camera.macro") }
                     .tag(AppTab.vrt)
                 PlanView()
-                    .tabItem { Label("Podsjetnik", systemImage: "bell.fill") }
+                    .tabItem { Label(tr("Podsjetnik", "Plan"), systemImage: "bell.fill") }
                     .tag(AppTab.plan)
                 SettingsView()
-                    .tabItem { Label("Više", systemImage: "leaf.fill") }
+                    .tabItem { Label(tr("Više", "More"), systemImage: "leaf.fill") }
                     .tag(AppTab.vise)
             }
             .tint(pal.roseDeep)
+            // Rebuild every screen when the language changes so all texts switch at once.
+            .id(store.language)
 
             PetalRain(trigger: store.celebrate)
                 .allowsHitTesting(false)
@@ -65,6 +67,7 @@ struct RootView: View {
             }
         }
         .environment(\.palette, pal)
+        .environment(\.locale, Lang.locale)
         .task {
             try? await Task.sleep(nanoseconds: 2_600_000_000)
             withAnimation(.easeOut(duration: 0.6)) { splash = false }

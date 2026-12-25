@@ -8,20 +8,20 @@ struct PlanView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Raspored").font(.serif(30))
-                Text("Pravi se sam, prema tome koliko dobro znaš svaku suru. Dodirni dan da vidiš sve sure.")
+                Text(tr("Raspored", "Plan")).font(.serif(30))
+                Text(tr("Pravi se sam, prema tome koliko dobro znaš svaku suru. Dodirni dan da vidiš sve sure.", "It builds itself from how well you know each surah. Tap a day to see all its surahs."))
                     .font(.subheadline)
                     .foregroundStyle(pal.muted)
 
                 if store.memorized.isEmpty {
-                    EmptyCard(text: "Raspored će se pojaviti kad u „Vrtu“ označiš naučene sure.")
+                    EmptyCard(text: tr("Raspored će se pojaviti kad u „Vrtu“ označiš naučene sure.", "Your plan will appear once you mark memorized surahs in “Garden”."))
                         .padding(.top, 6)
                 } else {
                     summary
                     timeline
                 }
 
-                Text("Tvoja istrajnost").font(.serif(22)).padding(.top, 14)
+                Text(tr("Tvoja istrajnost", "Your consistency")).font(.serif(22)).padding(.top, 14)
                 StreakCalendar()
             }
             .padding(16)
@@ -32,9 +32,10 @@ struct PlanView: View {
 
     private var summary: some View {
         let c = store.cycleDays
-        return (Text("Krug od ") + Text("\(c) \(BS.dana(c))").bold().foregroundStyle(pal.ink)
+        let n = store.memorized.count
+        return (Text(tr("Krug od ", "A round of ")) + Text("\(c) \(BS.dana(c))").bold().foregroundStyle(pal.ink)
                 + Text(" · ") + Text(store.state.unit.short(store.budgetValue)).bold().foregroundStyle(pal.ink)
-                + Text(" dnevno · ") + Text("\(store.memorized.count)").bold().foregroundStyle(pal.ink) + Text(" sura"))
+                + Text(tr(" dnevno · ", " a day · ")) + Text("\(n)").bold().foregroundStyle(pal.ink) + Text(" " + BS.sura(Double(n))))
             .font(.subheadline)
             .foregroundStyle(pal.muted)
             .padding(.bottom, 6)
@@ -46,12 +47,13 @@ struct PlanView: View {
             Rectangle().fill(pal.line).frame(height: 1)
             ForEach(Array(days.enumerated()), id: \.element.id) { i, f in
                 let items = i == 0 ? store.planItems : f.items
+                let own = i == 0 ? store.customToday : f.custom
                 Button {
                     withAnimation(.easeOut(duration: 0.2)) {
                         if openDays.contains(f.date) { openDays.remove(f.date) } else { openDays.insert(f.date) }
                     }
                 } label: {
-                    DayRow(index: i, date: f.date, items: items, open: openDays.contains(f.date))
+                    DayRow(index: i, date: f.date, items: items, custom: own, open: openDays.contains(f.date))
                 }
                 .buttonStyle(.plain)
                 Rectangle().fill(pal.line).frame(height: 1)
@@ -64,6 +66,7 @@ struct DayRow: View {
     let index: Int
     let date: String
     let items: [PlanItem]
+    var custom: [CustomTask] = []
     let open: Bool
 
     @EnvironmentObject private var store: Store
@@ -73,39 +76,56 @@ struct DayRow: View {
 
     var body: some View {
         let isToday = index == 0
-        let label = index == 0 ? "Danas" : index == 1 ? "Sutra" : BS.weekdays[Day.weekday(date)]
-        let amount = items.reduce(0.0) { $0 + store.itemCost($1) }
+        let label = index == 0 ? tr("Danas", "Today") : index == 1 ? tr("Sutra", "Tomorrow") : BS.weekdays[Day.weekday(date)]
+        let amount = items.reduce(0.0) { $0 + store.itemCost($1) } + custom.reduce(0.0) { $0 + $1.cost(store.state.unit) }
         HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(Day.dayOfMonth(date))")
                     .font(.serif(30))
                     .foregroundStyle(isToday ? pal.roseDeep : pal.ink)
-                Text(String(BS.months[Day.month(date)].prefix(3)) + ".")
+                Text(BS.shortMonth(date))
                     .font(.caption2)
                     .foregroundStyle(pal.muted)
             }
             .frame(width: 46, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .center, spacing: 7) {
                     Text(label).font(.subheadline.weight(.bold)).foregroundStyle(isToday ? pal.roseDeep : pal.ink)
+                    if !custom.isEmpty { MojeBadge() }
                     Spacer()
-                    if !items.isEmpty {
-                        Text(store.state.unit.amount(amount).replacingOccurrences(of: "oko ", with: "~"))
+                    if !items.isEmpty || !custom.isEmpty {
+                        Text(store.state.unit.approx(amount))
                             .font(.caption).foregroundStyle(pal.muted)
                     }
                 }
-                names.font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                if !custom.isEmpty { ownNames.font(.subheadline.weight(.bold)).fixedSize(horizontal: false, vertical: true) }
+                if !items.isEmpty || custom.isEmpty {
+                    names.font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 3)
         .contentShape(Rectangle())
-        .accessibilityHint(open ? "Sakrij sure" : "Prikaži sve sure")
+        .accessibilityHint(open ? tr("Sakrij sure", "Hide surahs") : tr("Prikaži sve sure", "Show all surahs"))
+    }
+
+    /// The user's own tasks for the day, in the badge's color.
+    private var ownNames: Text {
+        let base = pal.flower.info.light["roseDeep"] ?? "#C96E88"
+        let color = pal.dark ? pal.roseDeep : mixHex(base, "#2A0F1C", 0.25)
+        var t = Text("")
+        for (k, c) in custom.enumerated() {
+            if k > 0 { t = t + Text("  ·  ").foregroundStyle(pal.muted) }
+            let s = Text(c.label)
+            t = t + (c.done != nil ? s.strikethrough().foregroundStyle(pal.muted) : s.foregroundStyle(color))
+        }
+        return t
     }
 
     private var names: Text {
-        if items.isEmpty { return Text("slobodan dan").italic().foregroundStyle(pal.muted) }
+        if items.isEmpty { return Text(tr("slobodan dan", "free day")).italic().foregroundStyle(pal.muted) }
         let shown = open ? items : Array(items.prefix(limit))
         var t = Text("")
         for (k, x) in shown.enumerated() {
@@ -120,7 +140,7 @@ struct DayRow: View {
             }
         }
         if !open && items.count > limit {
-            t = t + Text("  ·  ").foregroundStyle(pal.muted) + Text("još \(items.count - limit)").bold().foregroundStyle(pal.roseDeep)
+            t = t + Text("  ·  ").foregroundStyle(pal.muted) + Text(tr("još \(items.count - limit)", "\(items.count - limit) more")).bold().foregroundStyle(pal.roseDeep)
         }
         return t
     }
@@ -143,13 +163,13 @@ struct StreakCalendar: View {
 
         VStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(active) \(BS.dana(active)) obnove").font(.subheadline.weight(.bold))
+                Text(tr("\(active) \(BS.dana(active)) obnove", "\(active) \(BS.dana(active)) of revision")).font(.subheadline.weight(.bold))
                 Spacer()
-                Text(streak > 0 ? "niz: \(streak) \(BS.dana(streak)) zaredom 🔥" : "zadnje 4 sedmice")
+                Text(streak > 0 ? tr("niz: \(streak) \(BS.dana(streak)) zaredom 🔥", "streak: \(streak) \(BS.dana(streak)) in a row 🔥") : tr("zadnje 4 sedmice", "last 4 weeks"))
                     .font(.caption).foregroundStyle(pal.muted)
             }
             LazyVGrid(columns: columns, spacing: 7) {
-                ForEach(Array(["P", "U", "S", "Č", "P", "S", "N"].enumerated()), id: \.offset) { _, w in
+                ForEach(Array(BS.weekHeader.enumerated()), id: \.offset) { _, w in
                     Text(w).font(.system(size: 10, weight: .bold)).foregroundStyle(pal.muted)
                 }
                 ForEach(days, id: \.self) { k in
@@ -165,12 +185,12 @@ struct StreakCalendar: View {
                 }
             }
             HStack(spacing: 14) {
-                legend(pal.roseDeep, "obnovljeno")
+                legend(pal.roseDeep, tr("obnovljeno", "revised"))
                 HStack(spacing: 4) {
                     Circle().stroke(pal.gold, lineWidth: 2).frame(width: 10, height: 10)
-                    Text("danas")
+                    Text(tr("danas", "today"))
                 }
-                legend(pal.bg2, "bez obnove")
+                legend(pal.bg2, tr("bez obnove", "no revision"))
             }
             .font(.caption2)
             .foregroundStyle(pal.muted)

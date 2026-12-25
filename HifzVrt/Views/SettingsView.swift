@@ -21,15 +21,17 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                languageSection
                 budgetSection
+                orderSection
                 notificationSection
                 Section {
                     FlowerPicker(selection: Binding(get: { store.profile.flower }, set: { store.profile.flower = $0 }))
                         .listRowInsets(EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
                 } header: {
-                    Text("Tvoj cvijet")
+                    Text(tr("Tvoj cvijet", "Your flower"))
                 } footer: {
-                    Text("Cvijet u vrtu i boje aplikacije.")
+                    Text(tr("Cvijet u vrtu i boje aplikacije.", "The flower in your garden and the app’s colors."))
                 }
                 .listRowBackground(pal.card)
                 aboutSection
@@ -37,16 +39,16 @@ struct SettingsView: View {
                 backupSection
                 Section {
                     Button(role: .destructive) { confirmReset = true } label: {
-                        Text("Obriši sve i počni ispočetka")
+                        Text(tr("Obriši sve i počni ispočetka", "Delete everything and start over"))
                     }
                 } footer: {
-                    Text("Napredak se čuva samo na ovom telefonu.")
+                    Text(tr("Napredak se čuva samo na ovom telefonu.", "Your progress is stored only on this phone."))
                 }
                 .listRowBackground(pal.card)
             }
             .scrollContentBackground(.hidden)
             .background(pal.bg.ignoresSafeArea())
-            .navigationTitle("Podešavanja")
+            .navigationTitle(tr("Podešavanja", "Settings"))
             .tint(pal.roseDeep)
         }
         .sheet(item: $share) { item in
@@ -58,23 +60,23 @@ struct SettingsView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             handleImport(result)
         }
-        .alert("Vratiti napredak iz ove kopije?", isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } })) {
-            Button("Vrati", role: .destructive) {
+        .alert(tr("Vratiti napredak iz ove kopije?", "Restore progress from this backup?"), isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } })) {
+            Button(tr("Vrati", "Restore"), role: .destructive) {
                 if let s = pendingImport { store.restore(s) }
                 pendingImport = nil
-                alertText = "Napredak je vraćen 🌸"
+                alertText = tr("Napredak je vraćen 🌸", "Progress restored 🌸")
             }
-            Button("Odustani", role: .cancel) { pendingImport = nil }
+            Button(tr("Odustani", "Cancel"), role: .cancel) { pendingImport = nil }
         } message: {
-            Text("Trenutno stanje na telefonu će biti zamijenjeno.")
+            Text(tr("Trenutno stanje na telefonu će biti zamijenjeno.", "What’s on the phone now will be replaced."))
         }
         .alert(alertText ?? "", isPresented: Binding(get: { alertText != nil }, set: { if !$0 { alertText = nil } })) {
-            Button("U redu", role: .cancel) { alertText = nil }
+            Button(tr("U redu", "OK"), role: .cancel) { alertText = nil }
         }
-        .confirmationDialog("Obrisati sve (napredak, ime, cvijet, postavke) i početi ispočetka? Ovo se ne može vratiti.",
+        .confirmationDialog(tr("Obrisati sve (napredak, ime, cvijet, postavke) i početi ispočetka? Ovo se ne može vratiti.", "Delete everything (progress, name, flower, settings) and start over? This can’t be undone."),
                             isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Obriši sve", role: .destructive) { store.resetAll() }
-            Button("Odustani", role: .cancel) {}
+            Button(tr("Obriši sve", "Delete everything"), role: .destructive) { store.resetAll() }
+            Button(tr("Odustani", "Cancel"), role: .cancel) {}
         }
         .task { await checkNotifications() }
     }
@@ -85,13 +87,13 @@ struct SettingsView: View {
         let u = store.state.unit
         let bv = store.budgetValue
         return Section {
-            Picker("Mjera obnove", selection: Binding(get: { store.state.unit }, set: { store.setUnit($0) })) {
+            Picker(tr("Mjera obnove", "Revision unit"), selection: Binding(get: { store.state.unit }, set: { store.setUnit($0) })) {
                 ForEach(BudgetUnit.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
 
             HStack {
-                stepButton("−", label: "Manje") { store.setBudget(bv - u.step) }
+                stepButton("−", label: tr("Manje", "Less")) { store.setBudget(bv - u.step) }
                 Spacer()
                 VStack(spacing: 2) {
                     Text("\(bv)")
@@ -102,7 +104,7 @@ struct SettingsView: View {
                     Text(store.budgetEquivalent).font(.caption).foregroundStyle(pal.muted)
                 }
                 Spacer()
-                stepButton("+", label: "Više") { store.setBudget(bv + u.step) }
+                stepButton("+", label: tr("Više", "More")) { store.setBudget(bv + u.step) }
             }
 
             HStack(spacing: 6) {
@@ -119,11 +121,73 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Text("Dnevna obnova")
+            Text(tr("Dnevna obnova", "Daily revision"))
         } footer: {
             Text(store.autoInfo.isEmpty
-                 ? "Koliko dnevno obnavljaš. Izaberi da li mjeriš po stranicama, surama ili ajetima, a raspored se odmah sam prilagodi."
+                 ? tr("Koliko dnevno obnavljaš. Izaberi da li mjeriš po stranicama, surama ili ajetima, a raspored se odmah sam prilagodi.",
+                      "How much you revise each day. Measure it in pages, surahs or ayahs, and the plan adjusts right away.")
                  : store.autoInfo)
+        }
+        .listRowBackground(pal.card)
+    }
+
+    private var languageSection: some View {
+        Section {
+            Picker(tr("Jezik", "Language"), selection: $store.language) {
+                ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        } header: {
+            Text(tr("Jezik", "Language"))
+        } footer: {
+            Text(tr("Cijela aplikacija i obavještenja se prikazuju na izabranom jeziku.", "The whole app and its notifications use the chosen language."))
+        }
+        .listRowBackground(pal.card)
+    }
+
+    private var orderSection: some View {
+        Section {
+            ForEach(RevisionOrder.allCases) { o in
+                let on = store.state.order == o
+                Button {
+                    withAnimation(.spring(response: 0.35)) { store.setOrder(o) }
+                } label: {
+                    HStack(spacing: 12) {
+                        ZStack {
+                            Circle().strokeBorder(on ? pal.roseDeep : pal.line, lineWidth: 2).frame(width: 22, height: 22)
+                            if on { Circle().fill(pal.roseDeep).frame(width: 10, height: 10) }
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(o.title).font(.subheadline.weight(.bold)).foregroundStyle(pal.ink)
+                            Text(o.detail).font(.caption).foregroundStyle(pal.muted)
+                        }
+                        Spacer(minLength: 6)
+                        OrderGlyph(mixed: o == .mixed)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            if !store.memorized.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(tr("Ovako izgleda tvoj plan", "This is how your plan looks")).font(.serif(17))
+                    ForEach(Array(store.forecast(3).enumerated()), id: \.element.id) { i, f in
+                        HStack(alignment: .top, spacing: 8) {
+                            Text(i == 0 ? tr("Danas", "Today") : i == 1 ? tr("Sutra", "Tomorrow") : BS.weekdays[Day.weekday(f.date)])
+                                .font(.caption.weight(.bold))
+                                .frame(width: 70, alignment: .leading)
+                                .padding(.top, 5)
+                            JuzChips(surahs: (i == 0 ? store.planItems : f.items).map(\.s))
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        } header: {
+            Text(tr("Redoslijed obnove", "Revision order"))
+        } footer: {
+            Text(tr("Sure koje kasne i slabe sure uvijek idu prve, bez obzira na redoslijed. Dnevna mjera ostaje ista.", "Overdue and weak surahs always come first, whatever the order. Your daily amount stays the same."))
         }
         .listRowBackground(pal.card)
     }
@@ -146,34 +210,34 @@ struct SettingsView: View {
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 } label: {
-                    Label("Obavještenja su isključena u postavkama telefona. Dodirni da ih uključiš.", systemImage: "exclamationmark.triangle")
+                    Label(tr("Obavještenja su isključena u postavkama telefona. Dodirni da ih uključiš.", "Notifications are turned off in the phone’s settings. Tap to turn them on."), systemImage: "exclamationmark.triangle")
                         .font(.footnote)
                 }
             }
             Toggle(isOn: notifBinding(\.daily)) {
-                rowLabel("Jutarnji podsjetnik", "Šta te danas čeka")
+                rowLabel(tr("Jutarnji podsjetnik", "Morning reminder"), tr("Šta te danas čeka", "What’s waiting for you today"))
             }
             if store.state.notif.daily {
-                DatePicker("Vrijeme", selection: timeBinding(\.time), displayedComponents: .hourAndMinute)
+                DatePicker(tr("Vrijeme", "Time"), selection: timeBinding(\.time), displayedComponents: .hourAndMinute)
             }
             Toggle(isOn: notifBinding(\.late)) {
-                rowLabel("Kad nešto kasni", "Ako neka sura dugo čeka obnovu (u 13:00)")
+                rowLabel(tr("Kad nešto kasni", "When something is overdue"), tr("Ako neka sura dugo čeka obnovu (u 13:00)", "If a surah has waited too long for revision (at 13:00)"))
             }
             Toggle(isOn: notifBinding(\.evening)) {
-                rowLabel("Večernji podsjetnik", "Samo ako nisi završila današnju obnovu")
+                rowLabel(tr("Večernji podsjetnik", "Evening reminder"), tr("Samo ako nisi završila današnju obnovu", "Only if today’s revision isn’t finished"))
             }
             if store.state.notif.evening {
-                DatePicker("Vrijeme", selection: timeBinding(\.eveTime), displayedComponents: .hourAndMinute)
+                DatePicker(tr("Vrijeme", "Time"), selection: timeBinding(\.eveTime), displayedComponents: .hourAndMinute)
             }
             HStack(spacing: 6) {
-                previewButton("☀️ Jutarnji", .daily)
-                previewButton("🔔 Kasni", .late)
-                previewButton("🌙 Večernji", .evening)
+                previewButton(tr("☀️ Jutarnji", "☀️ Morning"), .daily)
+                previewButton(tr("🔔 Kasni", "🔔 Overdue"), .late)
+                previewButton(tr("🌙 Večernji", "🌙 Evening"), .evening)
             }
         } header: {
-            Text("Obavještenja")
+            Text(tr("Obavještenja", "Notifications"))
         } footer: {
-            Text("Dugmad iznad šalju primjer obavještenja za dvije sekunde.")
+            Text(tr("Dugmad iznad šalju primjer obavještenja za dvije sekunde.", "The buttons above send a sample notification in two seconds."))
         }
         .listRowBackground(pal.card)
     }
@@ -201,10 +265,10 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section {
-            TextField("Ime (npr. Merjem)", text: Binding(get: { store.profile.name }, set: { store.profile.name = String($0.prefix(30)) }))
+            TextField(tr("Ime (npr. Merjem)", "Name (e.g. Maryam)"), text: Binding(get: { store.profile.name }, set: { store.profile.name = String($0.prefix(30)) }))
                 .textContentType(.givenName)
-            Picker("Vremenska zona", selection: Binding(get: { store.profile.tz }, set: { store.setTimeZone($0) })) {
-                Text("Automatski, kao telefon (\(deviceCity))")
+            Picker(tr("Vremenska zona", "Time zone"), selection: Binding(get: { store.profile.tz }, set: { store.setTimeZone($0) })) {
+                Text(tr("Automatski, kao telefon", "Automatic, like the phone") + " (\(deviceCity))")
                     .tag("")
                 ForEach(placeOptions, id: \.0) { item in
                     Text(item.1).tag(item.0)
@@ -212,7 +276,7 @@ struct SettingsView: View {
             }
             .pickerStyle(.navigationLink)
         } header: {
-            Text("O tebi")
+            Text(tr("O tebi", "About you"))
         } footer: {
             Text(store.tzInfo)
         }
@@ -229,23 +293,23 @@ struct SettingsView: View {
         var list = Season.places
         let device = TimeZone.current.identifier
         if !list.contains(where: { $0.0 == device }) {
-            list.insert((device, deviceCity + " (telefon)"), at: 0)
+            list.insert((device, deviceCity + tr(" (telefon)", " (phone)")), at: 0)
         }
         return list
     }
 
     private var appearanceSection: some View {
         Section {
-            Picker("Izgled", selection: $store.theme) {
+            Picker(tr("Izgled", "Appearance"), selection: $store.theme) {
                 ForEach(AppTheme.allCases) { Text($0.label).tag($0) }
             }
             Button {
                 store.showIntro = true
             } label: {
-                Label("Pokaži uvod ponovo", systemImage: "safari")
+                Label(tr("Pokaži uvod ponovo", "Show the intro again"), systemImage: "safari")
             }
         } header: {
-            Text("Izgled")
+            Text(tr("Izgled", "Appearance"))
         }
         .listRowBackground(pal.card)
     }
@@ -253,19 +317,19 @@ struct SettingsView: View {
     private var backupSection: some View {
         Section {
             Button {
-                do { share = ShareItem(url: try store.exportFile()) } catch { alertText = "Kopija nije sačuvana." }
+                do { share = ShareItem(url: try store.exportFile()) } catch { alertText = tr("Kopija nije sačuvana.", "The backup wasn’t saved.") }
             } label: {
-                Label("Sačuvaj kopiju", systemImage: "square.and.arrow.up")
+                Label(tr("Sačuvaj kopiju", "Save a backup"), systemImage: "square.and.arrow.up")
             }
             Button {
                 importing = true
             } label: {
-                Label("Vrati iz kopije", systemImage: "square.and.arrow.down")
+                Label(tr("Vrati iz kopije", "Restore from a backup"), systemImage: "square.and.arrow.down")
             }
         } header: {
-            Text("Rezervna kopija")
+            Text(tr("Rezervna kopija", "Backup"))
         } footer: {
-            Text("Napredak se čuva samo na ovom telefonu. Jednom sedmično sačuvaj kopiju u Files ili je pošalji sebi. Radi i sa kopijama iz web verzije.\n" + store.backupInfo)
+            Text(tr("Napredak se čuva samo na ovom telefonu. Jednom sedmično sačuvaj kopiju u Files ili je pošalji sebi. Radi i sa kopijama iz web verzije.", "Your progress is stored only on this phone. Once a week, save a backup to Files or send it to yourself. Backups from the web version work too.") + "\n" + store.backupInfo)
         }
         .listRowBackground(pal.card)
     }
@@ -314,7 +378,7 @@ struct SettingsView: View {
             let data = try Data(contentsOf: url)
             pendingImport = try Store.decodeBackup(data)
         } catch {
-            alertText = "Ovaj fajl nije ispravna kopija Hifz vrta."
+            alertText = tr("Ovaj fajl nije ispravna kopija Hifz vrta.", "This file isn’t a valid Hifz Garden backup.")
         }
     }
 }
@@ -359,5 +423,77 @@ struct FlowerPicker: View {
             }
         }
         .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
+/// 3×3 squares showing one juz after another, or juz taking turns.
+struct OrderGlyph: View {
+    let mixed: Bool
+    private let colors = [Color(hex: "#8A72C4"), Color(hex: "#6A9A64"), Color(hex: "#D7728D")]
+
+    var body: some View {
+        let cells: [Int] = mixed ? [0, 1, 2, 0, 1, 2, 0, 1, 2] : [0, 0, 0, 0, 0, 0, 1, 1, 1]
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(10), spacing: 3), count: 3), spacing: 3) {
+            ForEach(Array(cells.enumerated()), id: \.offset) { _, c in
+                RoundedRectangle(cornerRadius: 3).fill(colors[c]).frame(width: 10, height: 10)
+            }
+        }
+        .frame(width: 36)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Surah names as chips, tinted by the juz they start in.
+struct JuzChips: View {
+    let surahs: [Int]
+    @Environment(\.palette) private var pal
+    private static let tints: [(String, String)] = [("#EDE6FA", "#5E4A96"), ("#E5F0E1", "#3F6B3D"), ("#FDE6EB", "#A8445F"), ("#FBF0DA", "#7A5612"), ("#E3EEF7", "#35597A")]
+
+    var body: some View {
+        if surahs.isEmpty {
+            Text(tr("slobodan dan", "free day")).font(.caption.italic()).foregroundStyle(pal.muted).padding(.top, 5)
+        } else {
+            FlowRow(spacing: 5) {
+                ForEach(surahs, id: \.self) { n in
+                    let j = Engine.juzOf[n - 1]
+                    let t = JuzChips.tints[j % JuzChips.tints.count]
+                    Text(Quran.name(n) + " · " + (Lang.isEN ? "J\(j)" : "\(j)."))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Color(hex: t.1))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color(hex: t.0)))
+                }
+            }
+        }
+    }
+}
+
+/// Minimal wrapping row layout.
+struct FlowRow: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxW = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, widest: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0 && x + s.width > maxW { y += rowH + spacing; x = 0; rowH = 0 }
+            x += s.width + spacing
+            rowH = max(rowH, s.height)
+            widest = max(widest, x - spacing)
+        }
+        return CGSize(width: proposal.width ?? widest, height: y + rowH)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowH: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + s.width > bounds.maxX { y += rowH + spacing; x = bounds.minX; rowH = 0 }
+            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            x += s.width + spacing
+            rowH = max(rowH, s.height)
+        }
     }
 }

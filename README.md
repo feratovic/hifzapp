@@ -5,16 +5,19 @@
 
 **Hifz vrt** ("Hifz garden") is an iOS app for keeping memorized Qur'an (hifz) fresh through regular revision (*murāja'a*). Your 30 juz are a garden. Every surah you know is a flower. Revise on time and the garden blooms. Fall behind and it wilts.
 
-This is a native **SwiftUI** port of the original single-file web prototype (`hifz.html`). The interface is in Bosnian.
+This is a native **SwiftUI** port of the original single-file web prototype (`hifz.html`). The interface is in Bosnian and English, switchable in Settings (and on the first screen).
+
+### Languages
+All interface text goes through `tr("bosanski", "English")` (`Data/DayMath.swift`); dates and plural forms through `BS`, surah names through `Quran.name` (English transliterations in `Quran.namesEN`). The choice lives in `Store.language` (UserDefaults `hifz-vrt-lang`): existing users stay on Bosnian, new installs follow the phone (Bosnian for bs/hr/sr, otherwise English). Switching rebuilds every screen and reschedules the notifications in the new language.
 
 ## Features
 
 | Tab | What it does |
 | --- | --- |
-| **Danas** (Today) | Animated seasonal landscape with your flower. The flower grows with memorized pages and wilts when revision falls behind. Also shows a reminder card, stats (surahs known, streak, days per full cycle) and today's revision list. Each surah is rated *čvrsto* / *greške* / *slabo*. |
+| **Danas** (Today) | Animated seasonal landscape with your flower. The flower grows with memorized pages and wilts when revision falls behind. Also shows a reminder card, stats (surahs known, streak, days per full cycle) and today's revision list. Each surah is rated *čvrsto* / *greške* / *slabo*. **Dodaj obnovu** adds your own tasks (a whole surah, an ayah range or a page range) for today, tomorrow or any date; they carry a *moje* badge and can be long-pressed to delete. |
 | **Vrt** (Garden) | 30 juz shown as flowers (seed, bud, bloom, fading, wilted). Tap a juz to set each surah to *Ne / Učim / Znam*. For surahs you're still learning, enter the ayah you know up to. You can also add per-surah mistake notes or mark a whole juz at once. |
-| **Podsjetnik** (Plan) | A 7-day forecast of what comes up each day, plus a 4-week consistency calendar. |
-| **Više** (Settings) | Daily budget in pages, surahs or ayahs. Notification times, flower theme, name, time zone, light/dark mode, backup and restore, and a full reset. |
+| **Podsjetnik** (Plan) | A 7-day forecast of what comes up each day (your own tasks marked *moje* next to the day), plus a 4-week consistency calendar. |
+| **Više** (Settings) | Daily budget in pages, surahs or ayahs. Revision order (one juz after another, or one surah from each known juz in turn) with a live preview of the next 3 days. Notification times, flower theme, name, time zone, light/dark mode, backup and restore, and a full reset. |
 
 ### The automatic scheduler
 `HifzVrt/Model/Engine.swift` holds the scheduler, a direct port of the web logic:
@@ -23,6 +26,8 @@ This is a native **SwiftUI** port of the original single-file web prototype (`hi
 - A surah rated **čvrsto** returns after a full cycle. **greške** returns after 55% of a cycle and **slabo** after 30%.
 - Surahs learned in the **last 30 days** come back every 1–3 days.
 - Each day is filled with the most overdue surahs first (weakest first when tied), up to the budget. Surahs bigger than the budget are **split into parts**.
+- **Revision order** (`AppState.order`): *sequential* keeps mushaf order; *mixed* interleaves surahs across juz within each due-day group, while overdue and weak surahs still come first. New installs default to mixed; older data and backups keep sequential.
+- **Own tasks** (`AppState.custom`, keyed by day) take their share of the daily budget first, so the automatic plan shrinks and the day stays the same size. A task covering the whole surah counts as a real revision; a part goes into the log (streak), and only a *slabo* rating brings the surah back sooner. Re-planning during the day keeps what was already rated.
 
 ### Living scene
 - The **season** comes from the date. There are 12 phases, from "first snow" through "full bloom" to "late autumn", and the southern hemisphere is flipped.

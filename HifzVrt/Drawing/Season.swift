@@ -31,13 +31,15 @@ struct Phase {
     let t: Double
     let cfg: PhaseCfg
     let cover: Double
-    var label: String { cfg.label }
+    var label: String { Lang.isEN ? (Season.labelsEN[key] ?? cfg.label) : cfg.label }
 }
 
 struct TimeOfDay {
     var key: String
     var name: String
     var emoji: String
+    /// Name in the current app language.
+    var title: String { Lang.isEN ? (Season.todEN[key] ?? name) : name }
     var sky: [String]? = nil
     var tint: (String, Double)? = nil
     var cloud: String? = nil
@@ -188,7 +190,32 @@ enum Season {
         tzID.range(of: southPattern, options: .regularExpression) != nil
     }
 
-    static let places: [(String, String)] = [
+    static let labelsEN: [String: String] = [
+        "ranaZ": "❄️ First snow", "duboka": "❄️ Deep winter", "led": "🧊 Ice", "topi": "💧 Thaw",
+        "ranoP": "🌱 Early spring", "cvat": "🌸 Full bloom", "kasnoP": "🌿 Late spring", "ljeto": "☀️ Summer",
+        "kasnoL": "🌾 Late summer", "ranaJ": "🍂 Early autumn", "jesen": "🍁 Full autumn", "kasnaJ": "🍂 Late autumn"
+    ]
+
+    static let todEN: [String: String] = [
+        "noc": "Night", "zora": "Dawn", "izlazak": "Sunrise", "jutro": "Morning",
+        "podne": "Noon", "popodne": "Afternoon", "zalazak": "Sunset", "sumrak": "Dusk"
+    ]
+
+    /// Cities offered for the time zone, named in the current language.
+    static var places: [(String, String)] { Lang.isEN ? placesEN : placesBS }
+
+    static let placesEN: [(String, String)] = [
+        ("Europe/Podgorica", "Podgorica, Montenegro"), ("Europe/Sarajevo", "Sarajevo, Bosnia and Herzegovina"), ("Europe/Belgrade", "Belgrade, Serbia"),
+        ("Europe/Zagreb", "Zagreb, Croatia"), ("Europe/Skopje", "Skopje, North Macedonia"), ("Europe/Tirane", "Tirana, Albania"),
+        ("Europe/Istanbul", "Istanbul, Türkiye"), ("Europe/Vienna", "Vienna, Austria"), ("Europe/Berlin", "Berlin, Germany"),
+        ("Europe/Zurich", "Zurich, Switzerland"), ("Europe/Stockholm", "Stockholm, Sweden"), ("Europe/Paris", "Paris, France"),
+        ("Europe/London", "London, UK"), ("Asia/Riyadh", "Riyadh / Makkah, Saudi Arabia"), ("Asia/Dubai", "Dubai, UAE"),
+        ("Asia/Qatar", "Doha, Qatar"), ("Asia/Kuala_Lumpur", "Kuala Lumpur, Malaysia"), ("Asia/Makassar", "Bali, Indonesia"),
+        ("Indian/Maldives", "Malé, Maldives"), ("America/New_York", "New York, USA"), ("America/Chicago", "Chicago, USA"),
+        ("America/Los_Angeles", "Los Angeles, USA"), ("America/Toronto", "Toronto, Canada"), ("Australia/Sydney", "Sydney, Australia")
+    ]
+
+    static let placesBS: [(String, String)] = [
         ("Europe/Podgorica", "Podgorica, Crna Gora"), ("Europe/Sarajevo", "Sarajevo, BiH"), ("Europe/Belgrade", "Beograd, Srbija"),
         ("Europe/Zagreb", "Zagreb, Hrvatska"), ("Europe/Skopje", "Skoplje, S. Makedonija"), ("Europe/Tirane", "Tirana, Albanija"),
         ("Europe/Istanbul", "Istanbul, Turska"), ("Europe/Vienna", "Beč, Austrija"), ("Europe/Berlin", "Berlin, Njemačka"),

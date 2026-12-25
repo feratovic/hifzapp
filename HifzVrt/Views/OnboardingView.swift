@@ -32,13 +32,20 @@ struct OnboardingView: View {
 
     private var stepOne: some View {
         VStack(alignment: .leading, spacing: 10) {
-            stepLabel("Korak 1 od 2")
-            Text("Esselamu alejkum 🌸").font(.serif(32))
-            Text("Prije nego posadiš svoj vrt, reci mi kako se zoveš i gdje živiš, da dani i godišnja doba budu tačni.")
+            Picker(tr("Jezik", "Language"), selection: $store.language) {
+                ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .padding(.bottom, 8)
+
+            stepLabel(tr("Korak 1 od 2", "Step 1 of 2"))
+            Text(tr("Esselamu alejkum 🌸", "Assalamu alaykum 🌸")).font(.serif(32))
+            Text(tr("Prije nego posadiš svoj vrt, reci mi kako se zoveš i gdje živiš, da dani i godišnja doba budu tačni.",
+                    "Before you plant your garden, tell me your name and where you live, so the days and seasons are right."))
                 .font(.subheadline).foregroundStyle(pal.muted)
 
-            fieldLabel("Ime")
-            TextField("npr. Merjem", text: $name)
+            fieldLabel(tr("Ime", "Name"))
+            TextField(tr("npr. Merjem", "e.g. Maryam"), text: $name)
                 .textContentType(.givenName)
                 .focused($nameFocused)
                 .submitLabel(.next)
@@ -46,9 +53,9 @@ struct OnboardingView: View {
                 .background(RoundedRectangle(cornerRadius: 16).fill(pal.card))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(pal.line))
 
-            fieldLabel("Vremenska zona")
-            Picker("Vremenska zona", selection: $tz) {
-                Text("Automatski, kao telefon").tag("")
+            fieldLabel(tr("Vremenska zona", "Time zone"))
+            Picker(tr("Vremenska zona", "Time zone"), selection: $tz) {
+                Text(tr("Automatski, kao telefon", "Automatic, like the phone")).tag("")
                 ForEach(Season.places, id: \.0) { item in Text(item.1).tag(item.0) }
             }
             .pickerStyle(.menu)
@@ -57,7 +64,7 @@ struct OnboardingView: View {
             .background(RoundedRectangle(cornerRadius: 16).fill(pal.card))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(pal.line))
 
-            Button("Dalje") {
+            Button(tr("Dalje", "Next")) {
                 nameFocused = false
                 step = 2
             }
@@ -70,9 +77,10 @@ struct OnboardingView: View {
         let n = name.trimmingCharacters(in: .whitespaces)
         let F = store.profile.flower.info
         return VStack(alignment: .leading, spacing: 10) {
-            stepLabel("Korak 2 od 2")
-            Text(n.isEmpty ? "Izaberi svoj cvijet" : "\(n), izaberi svoj cvijet").font(.serif(30))
-            Text("Tvoj cvijet raste dok učiš, a boje cijele aplikacije prate cvijet koji izabereš. Možeš ga kasnije promijeniti.")
+            stepLabel(tr("Korak 2 od 2", "Step 2 of 2"))
+            Text(n.isEmpty ? tr("Izaberi svoj cvijet", "Choose your flower") : tr("\(n), izaberi svoj cvijet", "\(n), choose your flower")).font(.serif(30))
+            Text(tr("Tvoj cvijet raste dok učiš, a boje cijele aplikacije prate cvijet koji izabereš. Možeš ga kasnije promijeniti.",
+                    "Your flower grows as you learn, and the whole app takes on its colors. You can change it later."))
                 .font(.subheadline).foregroundStyle(pal.muted)
             FlowerPicker(selection: Binding(get: { store.profile.flower }, set: { store.profile.flower = $0 }))
                 .padding(.top, 8)
@@ -81,12 +89,12 @@ struct OnboardingView: View {
                 .foregroundStyle(pal.roseDeep)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 6)
-            Button("Uđi u vrt") {
+            Button(tr("Uđi u vrt", "Enter your garden")) {
                 store.finishOnboarding(name: name, tz: tz)
             }
             .buttonStyle(FilledButtonStyle())
             .padding(.top, 10)
-            Button("Nazad") { step = 1 }
+            Button(tr("Nazad", "Back")) { step = 1 }
                 .font(.footnote)
                 .foregroundStyle(pal.muted)
                 .frame(maxWidth: .infinity)
@@ -112,20 +120,27 @@ struct IntroView: View {
     @Environment(\.palette) private var pal
     @State private var page = 0
 
-    private let pages: [(String, String, String)] = [
+    private var pages: [(String, String, String)] { Lang.isEN ? [
+        ("🌸", "Welcome to your garden", "In a minute I’ll show you how it works. Nothing can break."),
+        ("🌷", "This is your flower", "It grows and blooms as you learn new surahs. If you don’t revise for a while it wilts, and every revision brings it back. The background follows the season and time of day."),
+        ("🪴", "Your garden", "“Garden” holds all 30 juz. Tap a juz and set each surah to No, Learning or Know. For “Learning”, enter the ayah you know up to."),
+        ("📝", "Mistake notes", "Write down where you get stuck or what you mix up. The note shows up exactly when that surah is due."),
+        ("☀️", "Your day", "“Today” gives you a revision plan every day. After revising a surah, choose solid, mistakes or weak. Weak surahs come back more often, solid ones less."),
+        ("🔔", "Plan and settings", "See what’s coming over the next 7 days and how consistent you’ve been. In “More” you choose your daily amount, revision order, reminders and backups.")
+    ] : [
         ("🌸", "Dobro došla u svoj vrt", "Za minut ću ti pokazati kako radi. Ništa se ne može pokvariti."),
         ("🌷", "Ovo je tvoj cvijet", "Raste i cvjeta kad učiš nove sure. Ako dugo ne obnavljaš, vene, a svaka obnova ga vraća. Pozadina prati godišnje doba i doba dana."),
         ("🪴", "Tvoj vrt", "U „Vrtu“ je svih 30 džuzova. Dodirni džuz i za svaku suru izaberi Ne, Učim ili Znam. Kod „Učim“ upiši do kojeg ajeta znaš."),
         ("📝", "Bilješke o greškama", "Zapiši gdje zapinješ ili šta miješaš. Bilješka se pojavi baš kad ta sura dođe na red."),
         ("☀️", "Tvoj dan", "Na „Danas“ svaki dan dobiješ plan obnove. Kad ponoviš suru, izaberi čvrsto, greške ili slabo. Slabe sure se vraćaju češće, čvrste rjeđe."),
         ("🔔", "Podsjetnik i podešavanja", "Vidi šta te čeka narednih 7 dana i koliko si bila istrajna. U „Više“ biraš koliko dnevno obnavljaš, obavještenja i rezervnu kopiju.")
-    ]
+    ] }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
                 Spacer()
-                Button("Preskoči", action: onFinish)
+                Button(tr("Preskoči", "Skip"), action: onFinish)
                     .font(.footnote)
                     .foregroundStyle(pal.muted)
             }
@@ -155,7 +170,7 @@ struct IntroView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 14)
 
-            Button(page == pages.count - 1 ? "Završi" : "Dalje") {
+            Button(page == pages.count - 1 ? tr("Završi", "Finish") : tr("Dalje", "Next")) {
                 if page == pages.count - 1 { onFinish() } else { withAnimation { page += 1 } }
             }
             .buttonStyle(FilledButtonStyle())
@@ -183,12 +198,12 @@ struct SplashView: View {
                     .frame(width: 150, height: 180)
                     .scaleEffect(grow ? 1 : 0.2, anchor: .bottom)
                     .opacity(grow ? 1 : 0)
-                Text("Hifz vrt")
+                Text(tr("Hifz vrt", "Hifz Garden"))
                     .font(.serif(44))
                     .foregroundStyle(pal.ink)
                     .opacity(showText ? 1 : 0)
                     .offset(y: showText ? 0 : 14)
-                Text("Svaki dan, malo po malo")
+                Text(tr("Svaki dan, malo po malo", "A little, every day"))
                     .font(.subheadline)
                     .tracking(1.2)
                     .foregroundStyle(pal.muted)

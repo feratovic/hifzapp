@@ -10,16 +10,16 @@ enum Rating: String, Codable, CaseIterable {
     /// Full label ("uz par grešaka")
     var label: String {
         switch self {
-        case .cvrsto: return "čvrsto"
-        case .greske: return "uz par grešaka"
-        case .slabo: return "slabo"
+        case .cvrsto: return tr("čvrsto", "solid")
+        case .greske: return tr("uz par grešaka", "a few mistakes")
+        case .slabo: return tr("slabo", "weak")
         }
     }
     var short: String {
         switch self {
-        case .cvrsto: return "čvrsto"
-        case .greske: return "greške"
-        case .slabo: return "slabo"
+        case .cvrsto: return tr("čvrsto", "solid")
+        case .greske: return tr("greške", "mistakes")
+        case .slabo: return tr("slabo", "weak")
         }
     }
     var emoji: String {
@@ -106,9 +106,9 @@ enum BudgetUnit: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .pages: return "Stranice"
-        case .surahs: return "Sure"
-        case .ayahs: return "Ajeti"
+        case .pages: return tr("Stranice", "Pages")
+        case .surahs: return tr("Sure", "Surahs")
+        case .ayahs: return tr("Ajeti", "Ayahs")
         }
     }
     var defaultValue: Int {
@@ -136,31 +136,166 @@ enum BudgetUnit: String, Codable, CaseIterable, Identifiable {
     }
     func quickLabel(_ v: Int) -> String {
         switch self {
-        case .pages: return "\(v) str."
+        case .pages: return "\(v) " + tr("str.", "p.")
         case .surahs: return "\(v) \(BS.sura(Double(v)))"
-        case .ayahs: return "\(v) aj."
+        case .ayahs: return "\(v) " + tr("aj.", "ay.")
         }
     }
-    /// "oko 12 stranica"
+    /// "oko 12 stranica" / "about 12 pages". Callers shorten "oko"/"about" to "~" via `approx`.
     func amount(_ n: Double) -> String {
         switch self {
-        case .pages: return "oko \(max(1, Int(n.rounded()))) \(BS.str(n))"
+        case .pages: return BudgetUnit.about + "\(max(1, Int(n.rounded()))) \(BS.str(n))"
         case .surahs: return "\(Int(n.rounded())) \(BS.sura(n))"
-        case .ayahs: return "oko \(max(1, Int(n.rounded()))) \(BS.ajet(n))"
+        case .ayahs: return BudgetUnit.about + "\(max(1, Int(n.rounded()))) \(BS.ajet(n))"
         }
     }
+    /// "~12 stranica"
+    func approx(_ n: Double) -> String { amount(n).replacingOccurrences(of: BudgetUnit.about, with: "~") }
+    static var about: String { tr("oko ", "about ") }
     func short(_ n: Int) -> String {
         switch self {
-        case .pages: return "\(n) str."
+        case .pages: return "\(n) " + tr("str.", "p.")
         case .surahs: return "\(n) \(BS.sura(Double(n)))"
-        case .ayahs: return "\(n) aj."
+        case .ayahs: return "\(n) " + tr("aj.", "ay.")
         }
     }
     func perDay(_ v: Int) -> String {
+        let per = tr(" dnevno", " a day")
         switch self {
-        case .pages: return BS.str(Double(v)) + " dnevno"
-        case .surahs: return BS.sura(Double(v)) + " dnevno"
-        case .ayahs: return BS.ajet(Double(v)) + " dnevno"
+        case .pages: return BS.str(Double(v)) + per
+        case .surahs: return BS.sura(Double(v)) + per
+        case .ayahs: return BS.ajet(Double(v)) + per
+        }
+    }
+}
+
+/// How the automatic plan walks through the juz you know.
+enum RevisionOrder: String, Codable, CaseIterable, Identifiable {
+    /// One juz after another, surahs in mushaf order.
+    case sequential
+    /// One surah from each known juz in turn.
+    case mixed
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .sequential: return tr("Redom, džuz po džuz", "In order, juz by juz")
+        case .mixed: return tr("Naizmjenično iz svih džuzova", "Mixed across all juz")
+        }
+    }
+    var detail: String {
+        switch self {
+        case .sequential: return tr("Prvo cijeli jedan džuz, pa sljedeći.", "One whole juz first, then the next.")
+        case .mixed: return tr("Svaki dan po jedna sura iz svakog džuza koji znaš.", "Each day, one surah from every juz you know.")
+        }
+    }
+}
+
+/// What a task you add yourself covers.
+enum CustomMode: String, Codable, CaseIterable, Identifiable {
+    case whole, ayah, page
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .whole: return tr("Cijela sura", "Whole surah")
+        case .ayah: return tr("Ajeti", "Ayahs")
+        case .page: return tr("Stranice", "Pages")
+        }
+    }
+}
+
+/// A revision task the user adds for a given day, on top of the automatic plan.
+struct CustomTask: Codable, Equatable, Identifiable {
+    var id: String = UUID().uuidString
+    var s: Int
+    var mode: CustomMode = .whole
+    /// Ayah or page range (inclusive); ignored for `.whole`.
+    var from: Int = 1
+    var to: Int = 1
+    var done: Rating? = nil
+
+    init(s: Int, mode: CustomMode = .whole, from: Int = 1, to: Int = 1) {
+        self.s = s; self.mode = mode; self.from = from; self.to = to
+    }
+
+    enum CodingKeys: String, CodingKey { case id, s, mode, from, to, done }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
+        s = min(114, max(1, Int((try? c.decode(Double.self, forKey: .s)) ?? 1)))
+        mode = (try? c.decode(CustomMode.self, forKey: .mode)) ?? .whole
+        from = Int((try? c.decode(Double.self, forKey: .from)) ?? 1)
+        to = max(from, Int((try? c.decode(Double.self, forKey: .to)) ?? Double(from)))
+        done = try? c.decodeIfPresent(Rating.self, forKey: .done)
+    }
+
+    /// Whether this task revises the whole surah (counts as a real revision for the scheduler).
+    var coversWholeSurah: Bool {
+        switch mode {
+        case .whole: return true
+        case .ayah: return from <= 1 && to >= Quran.ayahs[s - 1]
+        case .page:
+            let first = Int(floor(Quran.pos[s - 1])), last = max(first, Int(ceil(Quran.pos[s])) - 1)
+            return from <= first && to >= last
+        }
+    }
+
+    /// Length in mushaf pages.
+    var pages: Double {
+        let p = Quran.pages[s - 1], ay = Double(Quran.ayahs[s - 1])
+        switch mode {
+        case .whole: return p
+        case .ayah: return max(0.2, p * Double(to - from + 1) / ay)
+        case .page: return Double(max(1, to - from + 1))
+        }
+    }
+
+    /// Number of ayahs covered (approximate for page ranges).
+    var ayahs: Double {
+        let ay = Double(Quran.ayahs[s - 1])
+        switch mode {
+        case .whole: return ay
+        case .ayah: return Double(to - from + 1)
+        case .page: return min(ay, ay * pages / Quran.pages[s - 1])
+        }
+    }
+
+    /// Cost in the user's daily unit.
+    func cost(_ unit: BudgetUnit) -> Double {
+        switch unit {
+        case .pages: return pages
+        case .ayahs: return ayahs
+        case .surahs: return coversWholeSurah ? 1 : min(1, ayahs / Double(Quran.ayahs[s - 1]))
+        }
+    }
+
+    /// "ajeti 40–60" / "str. 7–9" / "cijela sura"
+    var rangeText: String {
+        switch mode {
+        case .whole: return tr("cijela sura", "whole surah")
+        case .ayah: return from == to ? tr("\(from). ajet", "ayah \(from)") : tr("ajeti \(from)–\(to)", "ayahs \(from)–\(to)")
+        case .page: return from == to ? "\(BS.pg) \(from)" : "\(BS.pg) \(from)–\(to)"
+        }
+    }
+
+    /// "El-Bekare, ajeti 40–60"
+    var label: String {
+        mode == .whole ? Quran.name(s) : "\(Quran.name(s)), \(rangeText)"
+    }
+
+    /// Mushaf pages the task spans, for the subtitle.
+    var pageSpan: String {
+        let a = Quran.pos[s - 1], len = Quran.pages[s - 1], ay = Double(Quran.ayahs[s - 1])
+        switch mode {
+        case .page: return from == to ? "\(BS.pg) \(from)" : "\(BS.pg) \(from)–\(to)"
+        case .whole:
+            let f = Int(floor(a)), t = max(f, Int(ceil(a + len)) - 1)
+            return f == t ? "\(BS.pg) \(f)" : "\(BS.pg) \(f)–\(t)"
+        case .ayah:
+            let f = Int(floor(a + len * Double(from - 1) / ay))
+            let t = max(f, Int(ceil(a + len * Double(to) / ay)) - 1)
+            return f == t ? "\(BS.pg) \(f)" : "\(BS.pg) \(f)–\(t)"
         }
     }
 }
@@ -180,11 +315,15 @@ struct AppState: Equatable {
     var newNote = ""
     var updatedAt: Double = 0
     var lastBackup: String? = nil
+    /// New installs revise across all known juz; older data keeps the original order.
+    var order: RevisionOrder = .mixed
+    /// Tasks the user added, keyed by day ("yyyy-MM-dd").
+    var custom: [String: [CustomTask]] = [:]
 }
 
 extension AppState: Codable {
     enum CodingKeys: String, CodingKey {
-        case v, notif, su, budget, bS, bA, unit, log, plan, newNote, updatedAt, lastBackup
+        case v, notif, su, budget, bS, bA, unit, log, plan, newNote, updatedAt, lastBackup, order, custom
     }
 
     init(from decoder: Decoder) throws {
@@ -208,6 +347,8 @@ extension AppState: Codable {
         newNote = (try? c.decode(String.self, forKey: .newNote)) ?? ""
         updatedAt = (try? c.decode(Double.self, forKey: .updatedAt)) ?? 0
         lastBackup = try? c.decode(String.self, forKey: .lastBackup)
+        order = (try? c.decode(RevisionOrder.self, forKey: .order)) ?? .sequential
+        custom = (try? c.decode([String: [CustomTask]].self, forKey: .custom)) ?? [:]
     }
 
     func encode(to encoder: Encoder) throws {
@@ -226,6 +367,8 @@ extension AppState: Codable {
         try c.encode(newNote, forKey: .newNote)
         try c.encode(updatedAt, forKey: .updatedAt)
         try c.encodeIfPresent(lastBackup, forKey: .lastBackup)
+        try c.encode(order, forKey: .order)
+        if !custom.isEmpty { try c.encode(custom, forKey: .custom) }
     }
 }
 

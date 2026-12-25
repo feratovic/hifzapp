@@ -10,16 +10,16 @@ struct GardenView: View {
     @State private var openJuz: JuzRef?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 6)
-    private let legend: [(FlowerKind, String)] = [
-        (.seed, "Sjeme"), (.bud, "Pupoljak: učim"), (.bloom, "Cvijet: svjež"),
-        (.fade, "Blijedi: za obnovu"), (.wilt, "Klonuo: slaba sura")
-    ]
+    private var legend: [(FlowerKind, String)] { [
+        (.seed, tr("Sjeme", "Seed")), (.bud, tr("Pupoljak: učim", "Bud: learning")), (.bloom, tr("Cvijet: svjež", "Flower: fresh")),
+        (.fade, tr("Blijedi: za obnovu", "Fading: needs revision")), (.wilt, tr("Klonuo: slaba sura", "Wilted: weak surah"))
+    ] }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Tvojih 30 džuzova").font(.serif(30))
-                Text("Svaki džuz je cvijet. Dodirni ga i označi koje sure iz njega znaš.")
+                Text(tr("Tvojih 30 džuzova", "Your 30 juz")).font(.serif(30))
+                Text(tr("Svaki džuz je cvijet. Dodirni ga i označi koje sure iz njega znaš.", "Each juz is a flower. Tap it and mark which of its surahs you know."))
                     .font(.subheadline)
                     .foregroundStyle(pal.muted)
                     .padding(.bottom, 6)
@@ -89,7 +89,7 @@ struct JuzCell: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(j). džuz" + (cap.text.isEmpty ? "" : ", \(cap.text)"))
+        .accessibilityLabel(BS.juz(j) + (cap.text.isEmpty ? "" : ", \(cap.text)"))
     }
 }
 
@@ -112,8 +112,8 @@ struct JuzSheet: View {
                     HStack(spacing: 12) {
                         FlowerIcon(kind: store.juzKind(j)).frame(width: 54, height: 60)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(j). džuz").font(.serif(28))
-                            Text("str. \(Quran.juzPage[j - 1])–\(Quran.juzPage[j] - 1) · \(ss.count) sura")
+                            Text(BS.juz(j)).font(.serif(28))
+                            Text("\(BS.pg) \(Quran.juzPage[j - 1])–\(Quran.juzPage[j] - 1) · \(ss.count) " + BS.sura(Double(ss.count)))
                                 .font(.subheadline).foregroundStyle(pal.muted)
                         }
                     }
@@ -127,7 +127,7 @@ struct JuzSheet: View {
                     Button {
                         if store.toggleJuz(j) { burst += 1 }
                     } label: {
-                        Text(allKnown ? "Poništi cijeli džuz" : "Znam cijeli džuz")
+                        Text(allKnown ? tr("Poništi cijeli džuz", "Clear the whole juz") : tr("Znam cijeli džuz", "I know the whole juz"))
                             .font(.body.weight(.bold))
                             .foregroundStyle(pal.roseDeep)
                             .frame(maxWidth: .infinity, minHeight: 48)
@@ -145,11 +145,11 @@ struct JuzSheet: View {
             .foregroundStyle(pal.ink)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Zatvori") { dismiss() }.tint(pal.roseDeep)
+                    Button(tr("Zatvori", "Close")) { dismiss() }.tint(pal.roseDeep)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Gotovo") { focus = nil }.tint(pal.roseDeep)
+                    Button(tr("Gotovo", "Done")) { focus = nil }.tint(pal.roseDeep)
                 }
             }
             .toolbarBackground(pal.card, for: .navigationBar)
@@ -185,7 +185,7 @@ struct SurahBlock: View {
                 FlowerIcon(kind: store.surahKind(n)).frame(width: 28, height: 32)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Quran.name(n)).font(.subheadline.weight(.bold))
-                    Text("\(n). sura · \(Quran.ayahs[n - 1]) ajeta" + (wholeOther ? " · cijela sura" : ""))
+                    Text("\(BS.surahNo(n)) · \(Quran.ayahs[n - 1]) \(BS.ajet(Double(Quran.ayahs[n - 1])))" + (wholeOther ? tr(" · cijela sura", " · whole surah") : ""))
                         .font(.caption2).foregroundStyle(pal.muted)
                     if !note.isEmpty {
                         Text("🔔 " + note).font(.caption2.weight(.semibold)).foregroundStyle(pal.roseDeep)
@@ -212,19 +212,19 @@ struct SurahBlock: View {
                         }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel((t.note.isEmpty ? "Dodaj bilješku za " : "Uredi bilješku za ") + Quran.name(n))
+                .accessibilityLabel((t.note.isEmpty ? tr("Dodaj bilješku za ", "Add a note for ") : tr("Uredi bilješku za ", "Edit the note for ")) + Quran.name(n))
 
                 StatusSwitch(status: t.status) { v in
                     withAnimation(.spring(response: 0.3)) { store.setStatus(n, v) }
                     if v == .naucen { onKnown() }
                     if v == .uci { uptoText = t.upto > 0 ? "\(t.upto)" : "" }
                 }
-                .accessibilityLabel("Status sure " + Quran.name(n))
+                .accessibilityLabel(tr("Status sure ", "Status of ") + Quran.name(n))
             }
 
             if t.status == .uci {
                 HStack(spacing: 8) {
-                    Text("Znam napamet do ajeta")
+                    Text(tr("Znam napamet do ajeta", "I know it up to ayah"))
                     TextField("0", text: $uptoText)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.center)
@@ -233,7 +233,7 @@ struct SurahBlock: View {
                         .background(RoundedRectangle(cornerRadius: 10).fill(pal.card))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(pal.line))
                         .focused(focus, equals: uptoFocusID)
-                    Text("od \(Quran.ayahs[n - 1])")
+                    Text(tr("od \(Quran.ayahs[n - 1])", "of \(Quran.ayahs[n - 1])"))
                 }
                 .font(.caption)
                 .foregroundStyle(pal.muted)
@@ -246,7 +246,7 @@ struct SurahBlock: View {
             }
 
             if noteOpen {
-                TextField("npr. miješam 12. ajet sa sličnim u En-Nisa", text: $noteText, axis: .vertical)
+                TextField(tr("npr. miješam 12. ajet sa sličnim u En-Nisa", "e.g. I mix up ayah 12 with a similar one in An-Nisa"), text: $noteText, axis: .vertical)
                     .lineLimit(2...4)
                     .font(.subheadline)
                     .padding(10)
@@ -285,7 +285,7 @@ struct StatusSwitch: View {
     let onChange: (SurahStatus) -> Void
     @Environment(\.palette) private var pal
 
-    private let options: [(SurahStatus, String)] = [(.ne, "Ne"), (.uci, "Učim"), (.naucen, "Znam")]
+    private var options: [(SurahStatus, String)] { [(.ne, tr("Ne", "No")), (.uci, tr("Učim", "Learning")), (.naucen, tr("Znam", "Know"))] }
 
     var body: some View {
         HStack(spacing: 0) {
