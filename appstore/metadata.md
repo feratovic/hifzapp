@@ -1,6 +1,6 @@
 # Hifz vrt – sve za App Store Connect
 
-Sve što treba upisati u App Store Connect za verziju 1.0, na jednom mjestu.
+Sve što treba upisati u App Store Connect za verziju 1.1, na jednom mjestu.
 
 > **Jezik:** bosanski nije ponuđen kao jezik App Store-a. Dodaj **Croatian** i u njega stavi bosanski tekst. Engleski ide pod **English (U.S.)**.
 >
@@ -20,7 +20,7 @@ Sve što treba upisati u App Store Connect za verziju 1.0, na jednom mjestu.
 | **Content Rights** | ne koristi sadržaj trećih strana |
 | **Age Rating** | 4+ (u upitniku sve „None“ / „No“) |
 | **Copyright** | `2026 Elmaz Feratovic` (ili naziv firme) |
-| **Version** | `1.0` |
+| **Version** | `1.1` |
 
 ## 2. Cijena i dostupnost (Pricing and Availability)
 

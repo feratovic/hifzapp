@@ -7,7 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
+    MARKETING_VERSION: "1.1"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: 7M68AP3895   # Ikra Web DOO
     CODE_SIGN_STYLE: Automatic
@@ -28,6 +28,7 @@ targets:
       path: HifzVrt/Info.plist
       properties:
         CFBundleDisplayName: Hifz vrt
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDevelopmentRegion: bs
         CFBundleLocalizations: [bs, en]
         ITSAppUsesNonExemptEncryption: false
